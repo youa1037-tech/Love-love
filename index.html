@@ -122,6 +122,8 @@ header .logo{flex:1}
 .gcard.round .ttl{font-size:18px;margin:0}
 .gcard.end{text-align:center;background:#fff8d6;border-color:#f0e2a0}
 .gcard.end .ttl{font-size:22px;color:var(--hot-d)}
+.gcard.ending{text-align:center;background:var(--cyan-l);border-color:transparent}
+.gcard.ending .ttl{font-size:19px}
 .gcard.wish{text-align:center;background:var(--pink-l);border:1.5px dashed var(--pink)}
 .info{text-align:center;font-size:12.5px;color:var(--sub);margin:10px auto;max-width:500px;line-height:1.6}
 .info span{background:#f7f0f4;border-radius:20px;padding:4px 12px;display:inline-block}
@@ -433,6 +435,19 @@ const RATINGS = { '15': '15금', '19': '19금', '19only': '19금 전용' };
 const rLabel = r => RATINGS[r] || '15금';
 const isAdult = r => r === '19' || r === '19only';
 
+// 문이 열리는 엔딩 문장 — 소원이 이루어진 뒤 / 무승부일 때
+const WISH_ENDINGS = [
+  '소원이 이루어지자, 찰칵, 하얀 문이 열리는 소리가 났다. 문틈으로 바깥 공기가 스며들었지만 두 사람은 조금 늦게 그걸 알아차렸다.',
+  '탁자 위의 편지가 저절로 접혔다. 접힌 면에 새 글씨가 떠올랐다. 「소원 성취를 확인했습니다.」 찰칵, 문이 열렸다.',
+  '방 안의 빛이 한 단계 어두워지고, 문 위의 표시등이 붉은색에서 초록색으로 바뀌었다. 잠겨 있던 문이 소리 없이 열렸다.',
+  '찰칵. 문이 열렸다. 그런데 두 사람 중 누구도 바로 일어나지 않았다.'
+];
+const DRAW_ENDINGS = [
+  '찰칵, 하얀 문이 열리는 소리가 났다. 이긴 사람도 진 사람도 없었다. 탁자 위 편지에는 「다음에 다시」라는 한 줄이 새로 적혀 있었다.',
+  '주사위 두 개가 나란히 같은 눈을 보이며 멈춰 있었다. 찰칵, 문이 열렸다. 승부는 다음으로 미뤄졌다.'
+];
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
 const OPENINGS = [
   { t: '하얀 방', b: '눈을 뜨니 온통 하얀 방이었다. 벽도 바닥도 천장도 이음매 하나 없이 하얗고, 창문은 없었다. 방 한가운데 하얀 탁자 위에 주사위 두 개와 봉투 하나가 놓여 있었다. 문에는 손잡이가 없었다.' },
   { t: '하얀 방', b: '다시 그 하얀 방이었다. 어디서 들어오는지 모를 빛이 방 안을 고르게 밝히고, 소리라고는 서로의 숨소리뿐이었다. 탁자 위에는 주사위 두 개와 새 편지가 기다리고 있었다.' },
@@ -447,7 +462,9 @@ function letterText(r) {
 
 미션을 해내면 수행한 사람이 1점을 얻습니다. 미션을 거부하면 상대가 1점을 얻습니다.
 
-먼저 ${r.winScore}점을 얻는 사람이 승리합니다. ${r.rounds}라운드가 끝나면 점수가 앞선 사람이 승리하고, 점수가 같으면 무승부입니다.`;
+먼저 ${r.winScore}점을 얻는 사람이 승리합니다. ${r.rounds}라운드가 끝나면 점수가 앞선 사람이 승리하고, 점수가 같으면 무승부입니다.
+
+진 사람이 승자의 소원을 들어주면, 그때 문이 열립니다.`;
 }
 
 /* ============================================================
@@ -511,7 +528,7 @@ function norm(c) {
   g.rolls = { a: 0, b: 0, ...(g.rolls || {}) };
   g.used = g.used || {};
   if (g.changesLeft == null) g.changesLeft = 0;
-  for (const k of ['changeReq', 'roundWinner', 'performer', 'target', 'dir', 'tie', 'winner', 'wish', 'mission', 'rules']) if (g[k] === undefined) g[k] = null;
+  for (const k of ['changeReq', 'roundWinner', 'performer', 'target', 'dir', 'tie', 'winner', 'wish', 'wishState', 'mission', 'rules']) if (g[k] === undefined) g[k] = null;
   return g;
 }
 
@@ -549,7 +566,7 @@ function startSession() {
       session: g.session + 1, phase: 'roll', round: 1,
       scores: { a: 0, b: 0 }, rolls: { a: 0, b: 0 }, used, mission,
       changesLeft: st.changes, changeReq: null, roundWinner: null, performer: null, target: null,
-      dir: null, tie: null, winner: null, wish: null, opening: op,
+      dir: null, tie: null, winner: null, wish: null, wishState: null, opening: op,
       rules: { winScore: st.winScore, rounds: st.rounds }
     };
     return {
@@ -615,6 +632,7 @@ function resolveRound(kind) { // 'done' = 대상이 성공 확인, 'refuse' = �
       const m = pickMission(levelFor(g.round, rules.rounds), g.used);
       g.mission = m; g.used[m.id] = true;
     }
+    if (ended) g.wishState = g.winner === 'draw' ? 'done' : null;
     return {
       g, after: v => {
         const sc = `{a} ${score.a} : {b} ${score.b}`;
@@ -623,9 +641,10 @@ function resolveRound(kind) { // 'done' = 대상이 성공 확인, 'refuse' = �
           pushCard({
             kind: 'end', meta: `${pad(v.session)}회차 종료`,
             title: v.winner === 'draw' ? '무승부' : `{${v.winner}} 승리!`,
-            body: `최종 점수 ${sc}\n찰칵, 하얀 문이 열리는 소리가 났다.` + (v.winner === 'draw' ? '' : '\n승자는 소원을 하나 말할 수 있어요.')
+            body: `최종 점수 ${sc}` + (v.winner === 'draw' ? '' : '\n문은 아직 잠겨 있다. 승자의 소원이 이루어지면 열린다.')
           }, v.session);
           R.child('history/' + v.session).set({ session: v.session, scores: v.scores, winner: v.winner, endedAt: TS, names: { a: nm('a'), b: nm('b') } });
+          if (v.winner === 'draw') pushCard({ kind: 'ending', title: '문이 열렸다', body: pick(DRAW_ENDINGS) }, v.session);
         } else pushRound(v);
       }
     };
@@ -661,11 +680,27 @@ function sendWish(text) {
   text = text.trim(); if (!text) return;
   tx(g => {
     if (g.phase !== 'end' || g.winner !== me || g.wish) return null;
-    g.wish = text;
+    g.wish = text; g.wishState = 'playing';
     return {
       g, after: v => {
-        pushCard({ kind: 'wish', title: '승자의 소원', body: text }, v.session);
+        pushCard({ kind: 'wish', meta: '소원 롤플레이', title: '승자의 소원', body: text }, v.session);
+        pushCard({ kind: 'info', body: `{${OTHER[v.winner]}} 님이 {${v.winner}} 님의 소원을 들어줄 차례예요` }, v.session);
         R.child('history/' + v.session + '/wish').set(text);
+      }
+    };
+  });
+}
+function finishWish(skip) { // 승자가 소원 성취 확인 (skip = 소원 없이 끝내기)
+  tx(g => {
+    if (g.phase !== 'end' || g.winner !== me || g.winner === 'draw' || g.wishState === 'done') return null;
+    if (!skip && !g.wish) return null;
+    g.wishState = 'done';
+    return {
+      g, after: v => {
+        if (skip) pushCard({ kind: 'info', body: `{${v.winner}} 님이 소원을 아껴 두기로 했어요` }, v.session);
+        else pushCard({ kind: 'info', body: '소원 성취 ♥' }, v.session);
+        pushCard({ kind: 'ending', title: '문이 열렸다', body: pick(WISH_ENDINGS) }, v.session);
+        R.child('history/' + v.session + '/wishDone').set(!skip);
       }
     };
   });
@@ -727,7 +762,7 @@ function renderBar() {
   const myTurn = (rqx && rqx.by !== me) || (g.changeReq && g.changeReq !== me)
     || (g.phase === 'roll' && !g.rolls[me]) || (g.phase === 'choose' && g.roundWinner === me)
     || (g.phase === 'perform' && (g.performer === me || g.target === me))
-    || (g.phase === 'end' && g.winner === me && !g.wish);
+    || (g.phase === 'end' && g.winner === me && g.wishState !== 'done');
   const label = barFold ? `▴ 미션 패널 열기${myTurn ? ' · 내 차례!' : ''}` : '▾ 접고 채팅만 보기';
   let h = `<button class="gbToggle ${barFold && myTurn ? 'turn' : ''}" data-act="foldBar">${label}</button>`;
   const rq = S.ratingReq;
@@ -785,14 +820,28 @@ function renderBar() {
         <div class="acts"><button class="btn primary" data-act="done">미션 성공 확인</button></div>`;
     }
   } else if (g.phase === 'end') {
-    let msg = g.winner === 'draw' ? '무승부로 끝났어요.' : g.winner === me ? '이겼어요! 소원을 하나 말할 수 있어요.' : `${esc(nm(g.winner))} 님이 이겼어요.`;
-    h += `<div class="status">${pad(g.session)}회차 종료 · ${msg}</div>`;
-    if (g.winner === me && !g.wish) {
-      h += `<div class="wishrow"><input id="wishInput" class="field" maxlength="300" placeholder="소원을 적어 주세요"><button class="btn primary" data-act="wish">소원 말하기</button></div>`;
-    } else if (g.wish) {
-      h += `<div class="mline"><div class="lv">승자의 소원</div><div class="mt">${esc(g.wish)}</div></div>`;
+    const ws = g.winner === 'draw' ? 'done' : (g.wishState || (g.wish ? 'playing' : null));
+    const W = g.winner, L = W === 'draw' ? null : OTHER[W];
+    if (ws === 'done') {
+      const msg = W === 'draw' ? '무승부 · 문이 열렸어요.' : '소원이 이루어지고 문이 열렸어요.';
+      h += `<div class="status">${pad(g.session)}회차 종료 · ${msg}</div>`;
+      if (g.wish) h += `<div class="mline"><div class="lv">승자의 소원</div><div class="mt">${esc(g.wish)}</div></div>`;
+      h += `<div class="acts"><button class="btn primary" data-act="start">새 회차 시작</button><button class="btn" data-act="downloadCur">이번 기록 다운로드</button></div>`;
+    } else if (ws === 'playing') {
+      h += `<div class="mline"><div class="lv">소원 롤플레이 · ${esc(nm(L))} → ${esc(nm(W))}</div><div class="mt">${esc(g.wish)}</div></div>`;
+      if (W === me) {
+        h += `<div class="status">캐릭터 채팅에서 소원을 받아 보세요. 다 이루어졌으면 성취를 눌러 주세요. 문이 열려요.</div>
+          <div class="acts"><button class="btn primary" data-act="wishDone">소원 성취 ♥</button></div>`;
+      } else {
+        h += `<div class="status">${esc(nm(W))} 님의 소원을 들어줄 차례예요. 캐릭터 채팅에서 롤플레이해 주세요.</div>`;
+      }
+    } else if (W === me) {
+      h += `<div class="status">이겼어요! 소원을 하나 말하면 ${esc(nm(L))} 님이 들어줘요.</div>
+        <div class="wishrow"><input id="wishInput" class="field" maxlength="500" placeholder="소원을 적어 주세요"><button class="btn primary" data-act="wish">소원 말하기</button></div>
+        <div class="acts"><button class="btn sm ghost" data-act="wishSkip">소원 없이 끝내기</button></div>`;
+    } else {
+      h += `<div class="status">${esc(nm(W))} 님이 이겼어요. 소원을 고르는 중이에요.</div>`;
     }
-    h += `<div class="acts"><button class="btn primary" data-act="start">새 회차 시작</button><button class="btn" data-act="downloadCur">이번 기록 다운로드</button></div>`;
   }
   // 입력 중인 소원은 다시 그릴 때 지워지지 않게 보존
   const keep = $('#wishInput') ? $('#wishInput').value : '';
@@ -1129,6 +1178,8 @@ document.addEventListener('click', e => {
     case 'changeYes': answerChange(true); break;
     case 'changeNo': answerChange(false); break;
     case 'wish': sendWish(($('#wishInput') || {}).value || ''); break;
+    case 'wishDone': if (confirm('소원이 이루어졌나요? 문이 열리고 회차가 마무리돼요.')) finishWish(false); break;
+    case 'wishSkip': if (confirm('소원을 말하지 않고 끝낼까요?')) finishWish(true); break;
     case 'rateYes': answerRating(true); break;
     case 'rateNo': answerRating(false); break;
     case 'rateCancel': R.child('ratingReq').remove(); break;
