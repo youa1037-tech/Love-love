@@ -214,11 +214,10 @@ header .logo{flex:1}
   .pside .pn{max-width:5.5em}
   .win{box-shadow:2px 2px 0 var(--ink)}
   .gbToggle{display:block;border:none;background:none;font-size:12px;color:var(--sub);padding:0 10px 2px;margin-top:-4px}
-  .gamebar.fold{gap:7px;padding-top:8px}
-  .gamebar.fold .board,.gamebar.fold .status,.gamebar.fold .mline .lv,.gamebar.fold .mline .dirline{display:none}
-  .gamebar.fold .mline{padding:6px 12px;cursor:pointer}
-  .gamebar.fold .mline .mt{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .gamebar.fold .btn{padding:6px 12px;font-size:13px}
+  .gamebar.fold{gap:0;padding:6px 10px}
+  .gamebar.fold > *:not(.gbToggle){display:none!important}
+  .gamebar.fold .gbToggle{margin:0;font-size:13px;padding:2px 12px}
+  .gbToggle.turn{color:var(--hot-d);font-weight:700}
 }
 </style>
 </head>
@@ -723,7 +722,14 @@ function renderBar() {
   const el = $('#gamebar');
   const g = norm(S.game), rules = rulesOf(g), o = OTHER[me];
   el.classList.toggle('fold', barFold);
-  let h = `<button class="gbToggle" data-act="foldBar">${barFold ? '▴ 펼치기' : '▾ 접기'}</button>`;
+  // 접혀 있을 때 내가 눌러야 할 차례면 알려 주기
+  const rqx = S.ratingReq;
+  const myTurn = (rqx && rqx.by !== me) || (g.changeReq && g.changeReq !== me)
+    || (g.phase === 'roll' && !g.rolls[me]) || (g.phase === 'choose' && g.roundWinner === me)
+    || (g.phase === 'perform' && (g.performer === me || g.target === me))
+    || (g.phase === 'end' && g.winner === me && !g.wish);
+  const label = barFold ? `▴ 미션 패널 열기${myTurn ? ' · 내 차례!' : ''}` : '▾ 접고 채팅만 보기';
+  let h = `<button class="gbToggle ${barFold && myTurn ? 'turn' : ''}" data-act="foldBar">${label}</button>`;
   const rq = S.ratingReq;
   if (rq) {
     h += rq.by === me
@@ -800,7 +806,7 @@ function renderTabs() {
     b.classList.toggle('on', k === tab);
     b.querySelector('.dot').classList.toggle('hidden', !unread[k] || k === tab);
   });
-  $('#msgInput').placeholder = tab === 'char' ? '캐릭터의 대사와 행동을 입력하세요. *행동*은 기울임으로 보여요.' : '오너끼리 나눌 이야기를 입력하세요.';
+  $('#msgInput').placeholder = tab === 'char' ? '' : '오너끼리 나눌 이야기를 입력하세요.';
 }
 
 let feedQueued = false, forceBottom = false;
