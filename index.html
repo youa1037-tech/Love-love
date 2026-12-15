@@ -205,6 +205,87 @@ header .logo{flex:1}
 .bigmission{text-align:center;padding:14px 0 4px}
 .bigmission .ttl{font-size:20px;font-weight:700;line-height:1.5;margin:10px 0}
 
+/* ============================================================
+   밤 테마 — 19금·19금 전용 모드일 때 자동으로 바뀜
+   ============================================================ */
+body{transition:background-color .6s,color .6s}
+body.night{
+  --ink:#f4e3ec;--hot:#d8437c;--hot-d:#ff8ab4;--pink:#7d3358;--pink-l:#3b1d31;
+  --cyan-l:#261a2e;--yellow:#d9a65e;--bg:#140b12;--line:#3b2434;--lo:#5c3b51;--sub:#b48ea6;
+  --surface:#211420;--surface2:#2b1a28;--edge:#4d2e44;
+  background:#140b12 radial-gradient(ellipse 90% 60% at 50% -10%,#4a1838 0%,rgba(74,24,56,0) 70%) fixed;
+  color:var(--ink);color-scheme:dark;
+}
+body.night ::-webkit-scrollbar-thumb{background:#4d2e44}
+body.night .logo{color:#ffd3e4;-webkit-text-stroke:0;text-shadow:0 0 14px rgba(232,80,140,.7),0 0 2px rgba(255,180,210,.8)}
+body.night .hstar path{fill:#d9a65e;stroke:#140b12}
+
+body.night .win{background:var(--surface);border-color:var(--edge);box-shadow:0 0 0 1px rgba(216,67,124,.08),0 14px 40px rgba(0,0,0,.45)}
+body.night .tbar,body.night .wbody,body.night .feed,body.night .composer{background:var(--surface)}
+body.night .tbar{border-color:var(--line)}
+body.night .gamebar{background:#1b1019;border-color:var(--line)}
+body.night .tabs{border-color:var(--line)}
+
+body.night .btn{background:var(--surface2);border-color:var(--edge);color:var(--ink);box-shadow:none}
+body.night .btn:hover{background:#3a2235}
+body.night .btn.primary{background:linear-gradient(135deg,#c2306c,#8e2456);border-color:#e0548c;color:#fff;box-shadow:0 0 14px rgba(216,67,124,.35)}
+body.night .btn.primary:hover{background:linear-gradient(135deg,#d63c7a,#a02a62)}
+body.night .btn:disabled{box-shadow:none}
+body.night .btn.ghost{background:none;border-color:transparent}
+body.night .btn.ghost:hover{background:#3a2235}
+body.night .btn.block{background:transparent;border-color:var(--line)}
+body.night .btn.block:hover{border-color:var(--pink);background:#2b1a28}
+body.night .field{background:#1a0f18;border-color:var(--edge);color:var(--ink)}
+body.night .field:focus{border-color:var(--hot);box-shadow:0 0 0 3px rgba(216,67,124,.25)}
+body.night .field::placeholder{color:#7d6073}
+
+body.night .av{background:#3a2235;border-color:var(--edge);color:#ffd3e4}
+body.night .seat{background:var(--surface2);border-color:var(--line)}
+body.night .seat:hover{background:#3a2235;border-color:var(--hot)}
+body.night .metag{background:var(--hot)}
+
+/* 채팅 */
+body.night .bubble{background:#2e1d2b;color:var(--ink)}
+body.night .msg.me .bubble{background:linear-gradient(135deg,#5a1f43,#46193a);color:#ffe9f2}
+body.night .bubble em.act{color:#e99bc0}
+body.night .msg.owner .bubble{background:transparent;border-color:var(--line)}
+body.night .msg.owner.me .bubble{background:#2c2118;border-color:#5a4426}
+body.night .info span{background:#2a1926;color:var(--sub)}
+
+/* 카드 */
+body.night .gcard{background:var(--surface2);border-color:var(--line)}
+body.night .gcard.opening{background:#221a2e;border-color:transparent}
+body.night .gcard.letter{background:#24171f;border-color:#3d2a33;border-left-color:#a8466f}
+body.night .gcard.round{background:linear-gradient(160deg,#4a1838,#2c1326);border:1px solid #d8437c;box-shadow:0 0 22px rgba(216,67,124,.3)}
+body.night .gcard.round .meta{color:#ff9cc2}
+body.night .gcard.end{background:#2a1f16;border-color:#5a4426}
+body.night .gcard.end .ttl{color:#f0c27a}
+body.night .gcard.wish{background:#3b1d31;border-color:#a8466f}
+body.night .gcard.ending{background:radial-gradient(ellipse at 50% 0%,#5a1f43,#241420);border:1px solid #6e2d52;box-shadow:0 0 26px rgba(216,67,124,.25)}
+body.night .gcard.ending .ttl{color:#ffd3e4;text-shadow:0 0 12px rgba(232,80,140,.6)}
+
+/* 게임 패널 */
+body.night .pside{background:var(--surface2);border-color:var(--line)}
+body.night .pside.mine{border-color:#a8466f}
+body.night .die{background:#1a0f18;border-color:var(--edge);color:#ff8ab4}
+body.night .die.empty{color:#5c3b51;border-color:var(--line)}
+body.night .mline{background:linear-gradient(160deg,#3b1530,#26121f);border-color:#d8437c;box-shadow:0 0 16px rgba(216,67,124,.22)}
+body.night .banner{background:#2c2118;border-color:#5a4426;color:#f0dcc0}
+body.night .seg{background:var(--surface2);border-color:var(--edge)}
+body.night .seg button+button{border-color:var(--edge)}
+body.night .seg button.on{background:linear-gradient(135deg,#c2306c,#8e2456)}
+body.night .segs i{background:#3b2434}
+body.night .segs i.done{background:#7d3358}
+body.night .segs i.cur{background:#d8437c;box-shadow:0 0 8px rgba(216,67,124,.7)}
+
+/* 모달 */
+body.night .modalBg{background:rgba(8,3,7,.6)}
+body.night .badge{background:#3b1d31;color:#ff9cc2}
+body.night .badge.r19{background:#d8437c;color:#fff}
+body.night .badge.mine{background:#24321a;color:#a9d97a}
+body.night .tbar .x:hover{background:#3a2235}
+body.night .pstat.on{color:#8fd16a}
+
 @media (max-width:820px){
   .app{padding:8px 10px 10px;gap:8px}
   header .logo{font-size:22px}
@@ -734,6 +815,8 @@ function answerRating(ok) {
 /* ============================================================
    5) 렌더링
    ============================================================ */
+/* 19금 계열 모드면 밤 테마 */
+function applyTheme() { document.body.classList.toggle('night', isAdult(S.settings.rating)); }
 function renderAll() { renderSide(); renderBar(); scheduleFeed(); renderTabs(); if (modalType === 'editor') renderEditorList(); if (modalType === 'records') openRecords(); }
 
 function renderSide() {
@@ -1104,7 +1187,7 @@ function enterApp() {
   $('#join').classList.add('hidden');
   $('#app').classList.remove('hidden');
   R.child('players').on('value', s => { S.players = s.val() || {}; renderAll(); });
-  R.child('settings').on('value', s => { S.settings = { ...DEF_SET, ...(s.val() || {}) }; renderSide(); renderBar(); });
+  R.child('settings').on('value', s => { S.settings = { ...DEF_SET, ...(s.val() || {}) }; applyTheme(); renderSide(); renderBar(); });
   R.child('game').on('value', s => { S.game = s.val(); renderSide(); renderBar(); });
   R.child('missions').on('value', s => { S.custom = s.val() || {}; if (modalType === 'editor') renderEditorList(); });
   R.child('disabled').on('value', s => { S.disabled = s.val() || {}; if (modalType === 'editor') renderEditorList(); });
