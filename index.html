@@ -166,6 +166,12 @@ header .logo{flex:1}
 .banner{font-size:13px;background:#fff8d6;border:1px solid #f0e2a0;border-radius:10px;padding:8px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
 .wishrow{display:flex;gap:6px;width:min(460px,100%)}
 .gbToggle{display:none}
+.modepick{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;font-size:13px;color:var(--sub)}
+.seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:999px;overflow:hidden;background:#fff}
+.seg button{border:none;background:none;padding:7px 14px;font-size:13px;font-weight:600}
+.seg button+button{border-left:1.5px solid var(--ink)}
+.seg button.on{background:var(--hot);color:#fff}
+.seg button:disabled{opacity:.45;cursor:default}
 
 /* 입력창 */
 .composer{border-top:1px solid var(--line);padding:10px 12px 8px;display:flex;flex-direction:column;gap:4px;background:#fff;flex-shrink:0}
@@ -547,6 +553,7 @@ function startSession() {
   const st = { ...S.settings };
   tx(g => {
     if (g.phase !== 'idle' && g.phase !== 'end') return null;
+    if (S.ratingReq) return null;
     const used = {};
     const mission = pickMission(levelFor(1, st.rounds), used);
     used[mission.id] = true;
@@ -696,7 +703,24 @@ function finishWish(skip) { // 승자가 소원 성취 확인 (skip = 소원 없
 }
 
 /* 수위 변경: 요청 → 상대 수락 */
-function requestRating(to) { R.child('ratingReq').set({ to, by: me, ts: TS }); }
+function requestRating(to) {
+  if (!isAdult(to)) { // 15금으로 내리는 건 바로 적용
+    R.child('ratingReq').remove();
+    R.child('settings/rating').set(to);
+    pushCard({ kind: 'info', body: `미션 수위가 ${rLabel(to)}으로 바뀌었어요` }, (S.game && S.game.session) || 0);
+    return;
+  }
+  R.child('ratingReq').set({ to, by: me, ts: TS });
+}
+/* 새 회차 시작 전에 고르는 수위 선택 */
+function modePickHTML() {
+  const cur = S.settings.rating, rq = S.ratingReq;
+  return `<div class="modepick">미션 수위<span class="seg">${Object.keys(RATINGS).map(r =>
+    `<button class="${r === cur ? 'on' : ''}" data-act="pickMode" data-to="${r}" ${rq && r !== cur ? 'disabled' : ''}>${rLabel(r)}</button>`).join('')}</span></div>`;
+}
+function startBtnHTML() {
+  return S.ratingReq ? `<button class="btn primary" disabled>수위 수락 대기 중</button>` : `<button class="btn primary" data-act="start">새 회차 시작</button>`;
+}
 function answerRating(ok) {
   const rq = S.ratingReq; if (!rq || rq.by === me) return;
   if (ok && isAdult(rq.to) && !confirm('두 사람과 캐릭터 모두 성인이 맞나요? 확인하면 수락할게요.')) return;
@@ -761,7 +785,7 @@ function renderBar() {
       : `<div class="banner">${esc(nm(rq.by))} 님이 미션 수위를 ${rLabel(rq.to)}으로 바꾸자고 해요 <button class="btn sm primary" data-act="rateYes">수락</button><button class="btn sm" data-act="rateNo">거절</button></div>`;
   }
   if (g.phase === 'idle') {
-    h += `<div class="status">준비가 되면 새 회차를 시작해 주세요. 둘 중 누가 눌러도 돼요.</div><div class="acts"><button class="btn primary" data-act="start">새 회차 시작</button></div>`;
+    h += `<div class="status">미션 수위를 고르고 새 회차를 시작해 주세요. 둘 중 누가 눌러도 돼요.</div>${modePickHTML()}<div class="acts">${startBtnHTML()}</div>`;
     el.innerHTML = h; return;
   }
 
@@ -815,7 +839,7 @@ function renderBar() {
       const msg = W === 'draw' ? '무승부 · 문이 열렸어요.' : '소원이 이루어지고 문이 열렸어요.';
       h += `<div class="status">${pad(g.session)}회차 종료 · ${msg}</div>`;
       if (g.wish) h += `<div class="mline"><div class="lv">승자의 소원</div><div class="mt">${esc(g.wish)}</div></div>`;
-      h += `<div class="acts"><button class="btn primary" data-act="start">새 회차 시작</button><button class="btn" data-act="downloadCur">이번 기록 다운로드</button></div>`;
+      h += `${modePickHTML()}<div class="acts">${startBtnHTML()}<button class="btn" data-act="downloadCur">이번 기록 다운로드</button></div>`;
     } else if (ws === 'playing') {
       h += `<div class="mline"><div class="lv">소원 롤플레이 · ${esc(nm(L))} → ${esc(nm(W))}</div><div class="mt">${esc(g.wish)}</div></div>`;
       if (W === me) {
@@ -921,7 +945,7 @@ function openSettings() {
     </section>
     <section>
       <h4>미션 수위</h4>
-      <div class="note">지금은 <b>${rLabel(st.rating)}</b>이에요. 바꾸려면 상대가 수락해야 해요.</div>
+      <div class="note">지금은 <b>${rLabel(st.rating)}</b>이에요. 19금으로 올릴 때는 상대가 수락해야 하고, 15금으로 내리는 건 바로 바뀌어요.</div>
       <div class="note">15금: 15금 카드만 · 19금: 15금과 19금 카드가 섞여서 · 19금 전용: 19금 카드만 나와요</div>
       ${targets.some(isAdult) ? '<label class="note"><input type="checkbox" id="adultChk"> 두 사람과 캐릭터 모두 성인이에요 (19금 모드는 성인만)</label>' : ''}
       <div class="row">${targets.map(t => `<button class="btn sm" data-act="rateReq" data-to="${t}" ${S.ratingReq ? 'disabled' : ''}>${rLabel(t)}으로 변경 요청</button>`).join('')}</div>
@@ -1080,7 +1104,7 @@ function enterApp() {
   $('#join').classList.add('hidden');
   $('#app').classList.remove('hidden');
   R.child('players').on('value', s => { S.players = s.val() || {}; renderAll(); });
-  R.child('settings').on('value', s => { S.settings = { ...DEF_SET, ...(s.val() || {}) }; renderSide(); });
+  R.child('settings').on('value', s => { S.settings = { ...DEF_SET, ...(s.val() || {}) }; renderSide(); renderBar(); });
   R.child('game').on('value', s => { S.game = s.val(); renderSide(); renderBar(); });
   R.child('missions').on('value', s => { S.custom = s.val() || {}; if (modalType === 'editor') renderEditorList(); });
   R.child('disabled').on('value', s => { S.disabled = s.val() || {}; if (modalType === 'editor') renderEditorList(); });
@@ -1176,6 +1200,12 @@ document.addEventListener('click', e => {
       const to = b.dataset.to;
       if (isAdult(to) && !($('#adultChk') && $('#adultChk').checked)) { alert('성인 확인에 체크해 주세요.'); return; }
       requestRating(to); closeModal(); break;
+    }
+    case 'pickMode': {
+      const to = b.dataset.to;
+      if (to === S.settings.rating || S.ratingReq) break;
+      if (isAdult(to) && !confirm(`${rLabel(to)} 모드는 성인 전용이에요. 두 사람과 캐릭터 모두 성인인가요?\n(상대가 수락하면 바뀌어요)`)) break;
+      requestRating(to); break;
     }
     case 'settings': openSettings(); break;
     case 'saveProfile': {
