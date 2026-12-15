@@ -435,18 +435,7 @@ const RATINGS = { '15': '15금', '19': '19금', '19only': '19금 전용' };
 const rLabel = r => RATINGS[r] || '15금';
 const isAdult = r => r === '19' || r === '19only';
 
-// 문이 열리는 엔딩 문장 — 소원이 이루어진 뒤 / 무승부일 때
-const WISH_ENDINGS = [
-  '소원이 이루어지자, 찰칵, 하얀 문이 열리는 소리가 났다. 문틈으로 바깥 공기가 스며들었지만 두 사람은 조금 늦게 그걸 알아차렸다.',
-  '탁자 위의 편지가 저절로 접혔다. 접힌 면에 새 글씨가 떠올랐다. 「소원 성취를 확인했습니다.」 찰칵, 문이 열렸다.',
-  '방 안의 빛이 한 단계 어두워지고, 문 위의 표시등이 붉은색에서 초록색으로 바뀌었다. 잠겨 있던 문이 소리 없이 열렸다.',
-  '찰칵. 문이 열렸다. 그런데 두 사람 중 누구도 바로 일어나지 않았다.'
-];
-const DRAW_ENDINGS = [
-  '찰칵, 하얀 문이 열리는 소리가 났다. 이긴 사람도 진 사람도 없었다. 탁자 위 편지에는 「다음에 다시」라는 한 줄이 새로 적혀 있었다.',
-  '주사위 두 개가 나란히 같은 눈을 보이며 멈춰 있었다. 찰칵, 문이 열렸다. 승부는 다음으로 미뤄졌다.'
-];
-const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const ENDING_TEXT = '찰칵. 문이 열렸다.';
 
 const OPENINGS = [
   { t: '하얀 방', b: '눈을 뜨니 온통 하얀 방이었다. 벽도 바닥도 천장도 이음매 하나 없이 하얗고, 창문은 없었다. 방 한가운데 하얀 탁자 위에 주사위 두 개와 봉투 하나가 놓여 있었다. 문에는 손잡이가 없었다.' },
@@ -627,7 +616,7 @@ function resolveRound(kind) { // 'done' = 대상이 성공 확인, 'refuse' = �
       g.phase = 'end'; ended = true;
       g.winner = g.scores.a === g.scores.b ? 'draw' : (g.scores.a > g.scores.b ? 'a' : 'b');
     } else {
-      g.round++;
+      g.round++; g.phase = 'roll';
       g.rolls = { a: 0, b: 0 }; g.tie = null; g.roundWinner = null; g.performer = null; g.target = null; g.dir = null; g.changeReq = null;
       const m = pickMission(levelFor(g.round, rules.rounds), g.used);
       g.mission = m; g.used[m.id] = true;
@@ -644,7 +633,7 @@ function resolveRound(kind) { // 'done' = 대상이 성공 확인, 'refuse' = �
             body: `최종 점수 ${sc}` + (v.winner === 'draw' ? '' : '\n문은 아직 잠겨 있다. 승자의 소원이 이루어지면 열린다.')
           }, v.session);
           R.child('history/' + v.session).set({ session: v.session, scores: v.scores, winner: v.winner, endedAt: TS, names: { a: nm('a'), b: nm('b') } });
-          if (v.winner === 'draw') pushCard({ kind: 'ending', title: '문이 열렸다', body: pick(DRAW_ENDINGS) }, v.session);
+          if (v.winner === 'draw') pushCard({ kind: 'ending', title: ENDING_TEXT }, v.session);
         } else pushRound(v);
       }
     };
@@ -699,7 +688,7 @@ function finishWish(skip) { // 승자가 소원 성취 확인 (skip = 소원 없
       g, after: v => {
         if (skip) pushCard({ kind: 'info', body: `{${v.winner}} 님이 소원을 아껴 두기로 했어요` }, v.session);
         else pushCard({ kind: 'info', body: '소원 성취 ♥' }, v.session);
-        pushCard({ kind: 'ending', title: '문이 열렸다', body: pick(WISH_ENDINGS) }, v.session);
+        pushCard({ kind: 'ending', title: ENDING_TEXT }, v.session);
         R.child('history/' + v.session + '/wishDone').set(!skip);
       }
     };
