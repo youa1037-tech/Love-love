@@ -451,6 +451,55 @@ const LV_KEY = { '하': 'h', '중': 'm', '상': 's' };
 const DEFAULTS = [];
 for (const lv of ['하', '중', '상']) DM[lv].forEach((t, i) => DEFAULTS.push({ id: `d_${LV_KEY[lv]}${String(i).padStart(2, '0')}`, text: t, level: lv, rating: '15', def: true }));
 
+// 19금 기본 미션 덱 — 성인 캐릭터·성인 유저 전용 ('19금'·'19금 전용' 모드에서만 나와요)
+const DM19 = {
+  '하': [
+    '상대의 목덜미에 천천히 입 맞추기',
+    '상대의 귓불을 살짝 깨물기',
+    '상대의 셔츠 단추를 하나 풀어 주기',
+    '상대의 허리를 끌어당겨 몸을 바짝 붙이기',
+    '상대의 손목 안쪽에 입 맞추기',
+    '상대의 귓가에 지금 하고 싶은 것을 낮게 속삭이기',
+    '상대의 옷깃을 잡아당겨 숨이 닿을 거리까지 끌어오기',
+    '상대의 허벅지 위에 손을 얹고 10초 버티기',
+    '상대의 아랫입술을 엄지로 천천히 쓸기',
+    '상대의 쇄골에 입 맞추기'
+  ],
+  '중': [
+    '상대와 30초 동안 떨어지지 않고 깊게 입 맞추기',
+    '상대의 목에 키스 마크 하나 남기기',
+    '상대의 셔츠 단추를 전부 풀기',
+    '상대를 침대에 눕히고 위에서 내려다보기',
+    '상대의 두 손목을 붙잡아 머리 위로 고정하기',
+    '상대의 무릎 위에 올라타 앉아 입 맞추기',
+    '상대의 옷 속으로 손을 넣어 등을 천천히 쓸어내리기',
+    '상대의 윗옷을 직접 벗겨 주기',
+    '상대가 고른 곳에 입 맞춰 주기',
+    '상대를 벽에 밀어붙이고 목덜미부터 입 맞추기',
+    '상대의 눈을 가리고 입 맞춘 뒤 어디였는지 맞히게 하기',
+    '상대가 가장 좋아하는 스킨십을 털어놓을 때까지 귓가에 입 맞추기'
+  ],
+  '상': [
+    '상대의 옷을 한 겹씩 직접 벗기기',
+    '상대의 몸 다섯 군데에 키스 마크 남기기',
+    '상대가 "그만"이라고 할 때까지 입 맞추기',
+    '넥타이로 상대의 손목을 묶고 마음껏 애태우기',
+    '상대가 먼저 조를 때까지 애태우기',
+    '상대를 원하는 자세로 이끌고 오늘 밤의 주도권 가져가기',
+    '상대가 지금 가장 원하는 것을 솔직하게 말하게 만들기',
+    '상대가 원하는 것 한 가지를 그대로 해 주기',
+    '상대와 함께 샤워하기',
+    '상대의 몸에서 가장 예민한 곳을 찾아낼 때까지 입 맞추기',
+    '상대를 침대로 데려가 불을 끄기 (암전)'
+  ]
+};
+for (const lv of ['하', '중', '상']) DM19[lv].forEach((t, i) => DEFAULTS.push({ id: `d19_${LV_KEY[lv]}${String(i).padStart(2, '0')}`, text: t, level: lv, rating: '19', def: true }));
+
+// 수위 모드: 15 = 15금 카드만 · 19 = 15금+19금 섞어서 · 19only = 19금 카드만
+const RATINGS = { '15': '15금', '19': '19금', '19only': '19금 전용' };
+const rLabel = r => RATINGS[r] || '15금';
+const isAdult = r => r === '19' || r === '19only';
+
 const OPENINGS = [
   { t: '하얀 방', b: '눈을 뜨니 온통 하얀 방이었다. 벽도 바닥도 천장도 이음매 하나 없이 하얗고, 창문은 없었다. 방 한가운데 하얀 탁자 위에 주사위 두 개와 봉투 하나가 놓여 있었다. 문에는 손잡이가 없었다.' },
   { t: '하얀 방', b: '다시 그 하얀 방이었다. 어디서 들어오는지 모를 빛이 방 안을 고르게 밝히고, 소리라고는 서로의 숨소리뿐이었다. 탁자 위에는 주사위 두 개와 새 편지가 기다리고 있었다.' },
@@ -509,14 +558,15 @@ function allMissions() {
 }
 function pickMission(level, used, exclude) {
   used = used || {};
-  const pool = allMissions().filter(m => S.settings.rating === '19' || m.rating !== '19');
+  const r = S.settings.rating;
+  const pool = allMissions().filter(m => r === '19only' ? m.rating === '19' : r === '19' ? true : m.rating !== '19');
   const lv = pool.filter(m => m.level === level && m.id !== exclude);
   const fresh = lv.filter(m => !used[m.id]);
   let cand = fresh.length ? fresh : lv;
   if (!cand.length) cand = pool.filter(m => m.id !== exclude);
   if (!cand.length) return { id: 'none', text: '뽑을 미션이 없어요. 미션 편집에서 추가해 주세요.', level };
   const m = cand[Math.floor(Math.random() * cand.length)];
-  return { id: m.id, text: m.text, level: m.level };
+  return { id: m.id, text: m.text, level: m.level, rating: m.rating === '19' ? '19' : '15' };
 }
 function norm(c) {
   const g = c ? JSON.parse(JSON.stringify(c)) : {};
@@ -547,7 +597,7 @@ function pushCard(c, session) {
   return R.child('char').push({ type: 'card', session: session || 0, ts: TS, ...c });
 }
 function pushRound(v) {
-  pushCard({ kind: 'round', meta: `라운드 ${pad(v.round)} · 난이도 ${v.mission.level}`, title: v.mission.text }, v.session);
+  pushCard({ kind: 'round', meta: `라운드 ${pad(v.round)} · 난이도 ${v.mission.level}${v.mission.rating === '19' ? ' · 19금' : ''}`, title: v.mission.text }, v.session);
 }
 
 /* ============================================================
@@ -691,9 +741,10 @@ function sendWish(text) {
 function requestRating(to) { R.child('ratingReq').set({ to, by: me, ts: TS }); }
 function answerRating(ok) {
   const rq = S.ratingReq; if (!rq || rq.by === me) return;
+  if (ok && isAdult(rq.to) && !confirm('두 사람과 캐릭터 모두 성인이 맞나요? 확인하면 수락할게요.')) return;
   if (ok) {
     R.child('settings/rating').set(rq.to);
-    pushCard({ kind: 'info', body: `미션 수위가 ${rq.to}금으로 바뀌었어요` }, (S.game && S.game.session) || 0);
+    pushCard({ kind: 'info', body: `미션 수위가 ${rLabel(rq.to)}으로 바뀌었어요` }, (S.game && S.game.session) || 0);
   }
   R.child('ratingReq').remove();
 }
@@ -723,7 +774,7 @@ function renderSide() {
     segs += `<i class="${c}"></i>`;
   }
   $('#segs').innerHTML = segs;
-  $('#ratingLabel').textContent = `미션 수위 ${S.settings.rating}금 · 목표 ${rules.winScore}점`;
+  $('#ratingLabel').textContent = `미션 수위 ${rLabel(S.settings.rating)} · 목표 ${rules.winScore}점`;
 }
 
 function dieState(s, g) {
@@ -740,8 +791,8 @@ function renderBar() {
   const rq = S.ratingReq;
   if (rq) {
     h += rq.by === me
-      ? `<div class="banner">수위를 ${rq.to}금으로 바꾸자고 요청했어요 <button class="btn sm" data-act="rateCancel">취소</button></div>`
-      : `<div class="banner">${esc(nm(rq.by))} 님이 미션 수위를 ${rq.to}금으로 바꾸자고 해요 <button class="btn sm primary" data-act="rateYes">수락</button><button class="btn sm" data-act="rateNo">거절</button></div>`;
+      ? `<div class="banner">수위를 ${rLabel(rq.to)}으로 바꾸자고 요청했어요 <button class="btn sm" data-act="rateCancel">취소</button></div>`
+      : `<div class="banner">${esc(nm(rq.by))} 님이 미션 수위를 ${rLabel(rq.to)}으로 바꾸자고 해요 <button class="btn sm primary" data-act="rateYes">수락</button><button class="btn sm" data-act="rateNo">거절</button></div>`;
   }
   if (g.phase === 'idle') {
     h += `<div class="status">준비가 되면 새 회차를 시작해 주세요. 둘 중 누가 눌러도 돼요.</div><div class="acts"><button class="btn primary" data-act="start">새 회차 시작</button></div>`;
@@ -760,7 +811,7 @@ function renderBar() {
     prevRolls = { a: showR.a || 0, b: showR.b || 0 };
     if (g.mission) {
       const arrow = g.phase === 'perform' ? ` <span class="lv">${esc(nm(g.performer))} → ${esc(nm(g.target))}</span>` : '';
-      h += `<div class="mline"><span class="lv">R${pad(g.round)} · ${esc(g.mission.level)}</span>${esc(g.mission.text)}${arrow}</div>`;
+      h += `<div class="mline"><span class="lv">R${pad(g.round)} · ${esc(g.mission.level)}${g.mission.rating === '19' ? ' · 19' : ''}</span>${esc(g.mission.text)}${arrow}</div>`;
     }
   }
 
@@ -870,14 +921,14 @@ function closeModal() { modalType = null; pendingAvatar = null; $('#modalRoot').
 function openMission() {
   const g = norm(S.game); if (!g.mission) return;
   const who = g.phase === 'perform' ? `<div class="note">${esc(nm(g.performer))} → ${esc(nm(g.target))}</div>` : '<div class="note">방향은 주사위 승자가 정해요</div>';
-  openModal('mission', `<h3>이번 미션</h3><div class="bigmission"><span class="badge">라운드 ${pad(g.round)} · 난이도 ${esc(g.mission.level)}</span><div class="ttl">${esc(g.mission.text)}</div>${who}</div>`);
+  openModal('mission', `<h3>이번 미션</h3><div class="bigmission"><span class="badge">라운드 ${pad(g.round)} · 난이도 ${esc(g.mission.level)}${g.mission.rating === '19' ? ' · 19금' : ''}</span><div class="ttl">${esc(g.mission.text)}</div>${who}</div>`);
 }
 
 function openSettings() {
   const g = norm(S.game);
   const midGame = g.phase !== 'idle' && g.phase !== 'end';
   const st = S.settings;
-  const to = st.rating === '15' ? '19' : '15';
+  const targets = Object.keys(RATINGS).filter(r => r !== st.rating);
   const p = S.players[me] || {};
   openModal('settings', `
     <h3>설정</h3>
@@ -890,9 +941,10 @@ function openSettings() {
     </section>
     <section>
       <h4>미션 수위</h4>
-      <div class="note">지금은 <b>${st.rating}금</b>이에요. 바꾸려면 상대가 수락해야 해요.${st.rating === '15' ? ' 19금으로 바꾸면 15금 카드와 19금 카드가 함께 나와요.' : ''}</div>
-      ${to === '19' ? '<label class="note"><input type="checkbox" id="adultChk"> 두 사람과 캐릭터 모두 성인이에요</label>' : ''}
-      <div class="row"><button class="btn sm" data-act="rateReq" data-to="${to}" ${S.ratingReq ? 'disabled' : ''}>${to}금으로 변경 요청</button></div>
+      <div class="note">지금은 <b>${rLabel(st.rating)}</b>이에요. 바꾸려면 상대가 수락해야 해요.</div>
+      <div class="note">15금: 15금 카드만 · 19금: 15금과 19금 카드가 섞여서 · 19금 전용: 19금 카드만 나와요</div>
+      ${targets.some(isAdult) ? '<label class="note"><input type="checkbox" id="adultChk"> 두 사람과 캐릭터 모두 성인이에요 (19금 모드는 성인만)</label>' : ''}
+      <div class="row">${targets.map(t => `<button class="btn sm" data-act="rateReq" data-to="${t}" ${S.ratingReq ? 'disabled' : ''}>${rLabel(t)}으로 변경 요청</button>`).join('')}</div>
     </section>
     <section>
       <h4>게임 규칙</h4>
@@ -921,7 +973,7 @@ function openEditor() {
       </div>
     </section>
     <section>
-      <div class="filters">${['all', '하', '중', '상'].map(f => `<button class="btn sm ${edFilter === f ? 'on' : ''}" data-act="edFilter" data-f="${f}">${f === 'all' ? '전체' : f}</button>`).join('')}</div>
+      <div class="filters">${['all', '하', '중', '상', '19'].map(f => `<button class="btn sm ${edFilter === f ? 'on' : ''}" data-act="edFilter" data-f="${f}">${f === 'all' ? '전체' : f === '19' ? '19금' : f}</button>`).join('')}</div>
       <div id="mList"></div>
     </section>`);
   renderEditorList();
@@ -930,7 +982,7 @@ function renderEditorList() {
   const box = $('#mList'); if (!box) return;
   document.querySelectorAll('[data-act="edFilter"]').forEach(b => b.classList.toggle('on', b.dataset.f === edFilter));
   const custom = Object.entries(S.custom || {}).map(([id, m]) => ({ id, ...m, def: false }));
-  const list = custom.concat(DEFAULTS).filter(m => edFilter === 'all' || m.level === edFilter);
+  const list = custom.concat(DEFAULTS).filter(m => edFilter === 'all' || (edFilter === '19' ? m.rating === '19' : m.level === edFilter));
   box.innerHTML = list.map(m => {
     const off = !!S.disabled[m.id];
     const btn = m.def
@@ -1141,7 +1193,7 @@ document.addEventListener('click', e => {
     case 'rateCancel': R.child('ratingReq').remove(); break;
     case 'rateReq': {
       const to = b.dataset.to;
-      if (to === '19' && !($('#adultChk') && $('#adultChk').checked)) { alert('성인 확인에 체크해 주세요.'); return; }
+      if (isAdult(to) && !($('#adultChk') && $('#adultChk').checked)) { alert('성인 확인에 체크해 주세요.'); return; }
       requestRating(to); closeModal(); break;
     }
     case 'settings': openSettings(); break;
